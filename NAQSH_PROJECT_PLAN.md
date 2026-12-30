@@ -24,17 +24,23 @@ License is AGPL-3.0-or-later. Developer [Sayeed Munees](https://sayeedmunees.ver
 
 Use Android system fonts and the assessed NativeWind conventions, spacing and component architecture documented in AGENTS.md.
 
-Dark colors are #101114, #202126, #E6D4A8, #F4F1E8 and #A5A5AD for background, surface, accent, text and secondary text respectively. Proposed light equivalents are #F8F7F3, #FFFFFF, #92702F, #202126 and #66666E. Test contrast in Phase 1B. Correct/incorrect semantic feedback uses separate green and red tokens, with text and icons as well as color. No gradients, illustrations or decorative badges necessary.
+Dark colors are #101114, #202126, #E6D4A8, #F4F1E8 and #A5A5AD for background, surface, accent, text and secondary text respectively. Approved light equivalents are #F8F7F3, #FFFFFF, #92702F, #202126 and #66666E. Keep semantic pairs covered by automated contrast tests. Correct/incorrect semantic feedback uses separate green and red tokens, with text and icons as well as color. No gradients, illustrations or decorative badges necessary.
 
-Use theme tokens, not feature-local hardcoded colors; system/light/dark preference; consistent 12-24 dp radii, pill buttons where suitable, 8 dp spacing grid, consistent typography and icon set. Large, readable Arabic text, multiline cards, right-to-left text direction for Arabic fields without forcing entire app into RTL when English UI is selected. Support large device text sizes and reduced motion. Keep touch targets at least 48 dp.
+Use theme tokens, not feature-local hardcoded colors; system/light/dark preference; 20 dp cards, 12 dp inputs, pill actions and segmented controls, 40 dp circular icon faces inside 48 dp targets, 4 dp spacing grid with 8 dp steps, consistent typography and icon set. Large, readable Arabic text, multiline cards, right-to-left text direction for Arabic fields without forcing entire app into RTL when English UI is selected. Support large device text sizes and reduced motion. Keep touch targets at least 48 dp.
+
+Phase 1E uses the following size/line-height pairs with Android system fonts. Display 36/46, bilingual brand 22/34, title 24/32, heading 18/24, body 14/20, small and label 13/18, caption 12/18, button 14/20, Arabic vocabulary 32/56 and sentence 24/44. Preserve scaling and allow wrapping.
+
+Apply 16 dp screen padding and major gaps, 8–12 dp related gaps and 12–16 dp card padding. Decorative card borders use #E7E4DB in light mode and #303137 in dark mode. Keep input and focus outlines distinct. Compact, standard and large action faces are 32, 36 and 40 dp at normal scale with a minimum 48 dp touch target. Segmented controls use a 40 dp track, 34 dp pills, 3 dp visual insets and 4 dp gaps inside 48 dp touch rows. Stack options at narrow widths or large font scales.
 
 ## Navigation and screens
+
+Phase 1C provides the screen layouts below with empty states. Home opens practice setup. Library view and practice choices are local. Profile appearance persists in SQLite. The root Stack hosts Expo Router JavaScript Tabs and will host detail screens as they are implemented. Phase 2A provides the repository layer. Screen integration, collection actions and sessions remain scheduled for later phases.
 
 Four bottom tabs, Home (default), Library, Practice, Profile. Secondary screens: entry editor, deck/shelf detail, dictionary search/download management, session summary, settings detail, import/export preview. Add Entry action is prominent on Home and Library. Hide bottom navigation during active practice to minimize accidental exits.
 
 ### Home
 - Daily review summary with due and new item counts; Start Practice and resume interrupted session if applicable.
-- Quick actions: add entry, search dictionary (when installed), import file.
+- Home quick actions are Add Entry and Dictionary. Keep import and export under Profile → Data.
 - Recent decks, review streak and today's progress; avoid duplicating every Profile statistic.
 - Useful first-run empty state and optional local onboarding (choose learning and meaning languages).
 
@@ -58,25 +64,32 @@ Four bottom tabs, Home (default), Library, Practice, Profile. Secondary screens:
 ## Technical foundation
 
 - React Native, Expo SDK 57, strict TypeScript, NativeWind v4, Tailwind CSS 3 and Android system fonts. Verify dependencies with npm and Expo checks.
-- Expo Router Native Tabs with Home as the index in src/app/(tabs).
+- Expo Router JavaScript Tabs with Home as the index in src/app/(tabs). The full-width attached surface has 22 dp top corners and square bottom corners. Allow 56 dp plus the system bottom inset at default scale. Use 22 dp Lucide icons, 12 dp labels and a 4 dp gap. Back returns from secondary tabs to Home. Press feedback uses 80% opacity with no ripple, highlight or movement.
 - SQLite via expo-sqlite, with SQL migrations and parameterized queries, transactions, foreign keys, indexes. SQL is the query language; SQLite is the on-device database. No remote SQL server. Start with direct typed repositories; adopt ORM only if it fits Insaat conventions or solves real complexity.
 - Use React state and Context for transient UI state; SQLite is sole source of truth for permanent data. Do not mirror whole database in global state.
 - Gesture Handler/Reanimated for swipes and flips; ts-fsrs for scheduling; Expo FileSystem/DocumentPicker/Sharing for local file handling; Expo Print for PDF export if compatible. Install only when a feature needs them, verify SDK/dependency support. Select an XLSX parser based on license, maintenance, mobile compatibility and memory use. PDF import engine is a separate feasibility milestone.
 - Use the physical Android device, Expo Go when supported, and EAS development APK when native modules require it; no initial Android Studio requirement. F-Droid reproducible source-build compatibility must be assessed before release.
 
-## Data model proposal
+## Implemented storage through Phase 2A
 
-- shelves: id, name, sort_order, created_at, updated_at.
-- decks: id, optional shelf_id, name, source_language, meaning_language, created_at, updated_at.
-- entries: id, deck_id, type, source_text, meaning_text, optional transliteration/notes/example, normalized search text, created_at, updated_at.
+Migration 1 creates settings (key, value). Migration 2 adds the following tables in naqsh.db without resetting settings. All library records have UUID identifiers and ISO 8601 UTC created_at and updated_at timestamps. SQLite generates new version 4 UUIDs. Schema version changes and DDL share one transaction.
+
+- shelves contain name, optional description and sort_order.
+- decks contain an optional shelf_id, name, optional description, sort_order, optional default_source_language and default_meaning_language. Deleting a shelf sets shelf_id to NULL and preserves its decks and entries.
+- entries require deck_id, type (word, phrase or sentence), source_text, meaning_text, source_language and meaning_language. Optional fields are transliteration, notes, example_sentence and example_meaning. source_key and meaning_key are separate from original text. Language tags are structurally validated and canonicalized through Intl.getCanonicalLocales. Deck defaults fill missing languages at creation only.
+- An omitted deck selects Inbox. Its fixed UUID is independent of its editable name. The migration inserts it once. Triggers block deletion and ID changes. A check keeps it unshelved. Entries use ON DELETE RESTRICT to prevent accidental loss. Deleting an ordinary deck requires explicitly transferring entries to Inbox or deleting the entries first in the same transaction.
+- Search keys use NFC, lowercase, removal of Arabic marks U+064B–U+0652 and U+0670, then trimming. Preserve hamza, letter distinctions, internal whitespace, punctuation and original text. SQLite instr searches both keys literally, including percent and underscore. General substring searches can scan the filtered rows. The indexes support collection order, parent lookups, type, languages, date sorting and exact duplicate candidates.
+- Duplicate candidates match both language tags and both keys within a single deck. Matches can coexist. Entry lists support deck, shelf, type and language filters with created, updated, source or meaning order and UUID tie-breaking. Pages default to 50 rows with a maximum of 500. Counts distinguish total decks from user decks.
+
+## Planned data model additions
+
 - tags and entry_tags (optional later if needed).
 - cards: id, entry_id, direction (unique per entry+direction), scheduler state, due_at, last_review_at, scheduling version; FSRS parameters serialized or explicit per selected library version.
 - study_sessions: id, mode, optional scope, started_at, ended_at, active_duration_ms, completion state.
 - review_logs: id, session_id, card_id, rating, reviewed_at, previous/next scheduler state for audit and undo.
-- preferences: local settings stored in SQLite.
 - dictionary_metadata: language pair, source, dataset version, license, checksum, path, install status.
 
-Use UUIDs and UTC timestamps; add schema version/migrations, foreign keys, indexes and deterministic backup format. Deleting a deck must offer moving its entries to Inbox or explicitly deleting them; practice history should be handled consistently. Stable record IDs and timestamps simplify migrations. Dictionary storage is separate from user.db.
+Use UUIDs and UTC timestamps; add schema version/migrations, foreign keys, indexes and deterministic backup format. Deleting a deck must offer moving its entries to Inbox or explicitly deleting them; practice history should be handled consistently. Stable record IDs and timestamps simplify migrations. Dictionary storage is separate from naqsh.db.
 
 ## Import, export and dictionaries
 
@@ -88,7 +101,7 @@ Use UUIDs and UTC timestamps; add schema version/migrations, foreign keys, index
 
 ## Delivery roadmap and acceptance gates
 
-1. Foundation: set up Expo and placeholder routes (1A), shared theme and preferences (1B), then full navigation (1C). Gate: app opens on physical Android, theme toggles and persists, no errors; commit.
+1. Foundation: set up Expo and placeholder routes (1A), shared theme and preferences (1B), navigation (1C) and physical-device UI refinements (1D and 1E). Gate: app opens on physical Android, theme toggles and persists, no errors; commit.
 2. SQLite and Library: migrations, repositories, entry/deck/shelf CRUD, sorting/search. Gate: data still exists after process restart and Arabic text renders correctly; tests; commit.
 3. Practice: flip/swipe, both directions, session flow and independent FSRS state, undo and persistence. Gate: ratings, due dates, and undo work on actual device; interrupted sessions recover; tests; commit.
 4. Home/Profile: real due counts, stats, settings, study duration, empty/error states. Gate: statistics reconcile with database; no fake/demo values in release; commit.

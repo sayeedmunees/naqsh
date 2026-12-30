@@ -6,7 +6,7 @@ Naqsh Cards is a free, open-source Android vocabulary and flashcard project for 
 
 ## Development status
 
-Version 0.1.0 is the Phase 1A foundation. Home opens first. Home, Library, Practice and Profile are placeholder routes. The design system, saved preferences, database schema, library, scheduling, dictionaries and file tools are planned. See the [roadmap](ROADMAP.md) and [project plan](NAQSH_PROJECT_PLAN.md).
+Version 0.1.0 includes the compact Phase 1E application shell and Phase 2A database foundation. Home opens first. Explore Library views, change practice setup and use Profile → Appearance. Empty states reflect the absence of learning data. Disabled actions and settings marked in development are planned. Choose System (default), Light or Dark. SQLite schema 2 preserves appearance settings and adds shelves, decks, a built-in Inbox and multilingual entries. Library screens are not connected to these repositories yet. Scheduling, dictionaries and file tools are planned. See the [roadmap](ROADMAP.md) and [project plan](NAQSH_PROJECT_PLAN.md).
 
 ## Offline first
 
@@ -14,7 +14,7 @@ The app is designed to keep personal learning data on the device. Core use will 
 
 ## Stack
 
-Expo SDK 57, React Native, React, strict TypeScript and Expo Router Native Tabs. The foundation includes NativeWind v4, Tailwind CSS 3, Android system fonts, Reanimated, Gesture Handler, React Native SVG, Lucide and expo-sqlite.
+Expo SDK 57, React Native, React, strict TypeScript and Expo Router JavaScript Tabs. The foundation includes NativeWind v4, Tailwind CSS 3, Android system fonts, Reanimated, Gesture Handler, React Native SVG, Lucide and expo-sqlite.
 
 ## Development
 
@@ -27,11 +27,12 @@ npm start
 
 Scan the Metro QR code using an Expo Go client compatible with SDK 57 on the same network. For a phone connected through ADB, use `npm run android` instead. If the client lacks a required native module, use a compatible development build. Metro connectivity is for development.
 
-Check that Home opens and that tapping each tab displays its matching label. Run the automated checks from the project root.
+Check Home → Start Practice, Android Back to Home, the Library selectors, search keyboard and Profile settings. On Profile, select a fixed appearance, force-stop and reopen the app, then switch to System and change Android dark mode. Check Arabic marks on Home with large text. Verify the rounded, attached tab bar with gesture and three-button navigation, and check that Back returns to Home. Run the automated checks from the project root. The Node tests use local SQLite and do not require a phone.
 
 ```sh
 npm run typecheck
 npm run lint
+node --test tests/*.test.mjs
 npx expo install --check
 npx expo-doctor
 ```
