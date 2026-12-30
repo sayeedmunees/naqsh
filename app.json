@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Naqsh Cards",
+    "slug": "naqsh",
+    "version": "0.1.0",
+    "scheme": "naqsh",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "io.github.sayeedmunees.naqsh"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-sqlite",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
